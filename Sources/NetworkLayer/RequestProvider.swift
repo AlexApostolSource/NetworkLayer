@@ -41,7 +41,7 @@ public final class RequestProvider: RequestProviderProtocol {
     public func execute<T: Decodable>(endpoint: NetworkLayerEndpoint) async throws -> T {
         do {
             let request = try await requestInterceptorAdapter.adapt(endpoint: endpoint)
-            let result = try await networkLayer.execute(request: request)
+            let result = try await send(request)
             let process = try await requestInterceptorAdapter.process(result, for: endpoint)
             switch process.result {
             case .success:
@@ -56,6 +56,19 @@ public final class RequestProvider: RequestProviderProtocol {
     }
 
     // MARK: - Helpers
+
+    /// Executes the request and turns connection failures into a `.failure` response, so that
+    /// interceptors can process them like any other error. Cancellation is still thrown.
+    private func send(_ request: URLRequest) async throws -> NetworkResponse {
+        var result: NetworkResponse
+        do {
+            result = try await networkLayer.execute(request: request)
+        } catch NetworkError.transport(let error) where error.code != .cancelled {
+            result = NetworkResponse(data: Data(), response: nil, result: .failure(.transport(error)))
+        }
+        result.request = request
+        return result
+    }
 
     /// Returns the body untouched when the caller asks for `Data`; decodes it otherwise.
     private func decode<T: Decodable>(_ data: Data) throws -> T {

@@ -28,7 +28,7 @@ public final actor RetryInterceptor: RequestInterceptor {
         let id = UUID()
         guard
             case .failure(let initialError) = result.result,
-            let request = endpoint.asURLRequest,
+            let request = result.request ?? endpoint.asURLRequest,
             retryableMethods
                 .contains(endpoint.method.rawValue.lowercased()),
             shouldRetry(

@@ -99,11 +99,9 @@ let provider = RequestProvider(
 
 `RetryConfiguration.default` makes up to 3 retries for 408, 429 and 5xx responses. Pass your own configuration to change the attempts, delays, status codes or HTTP methods.
 
-Three things to know:
+Connection failures such as a timeout are retried too, for the codes in `retryableURLErrors`. Every retry resends the same request, including the headers added by other interceptors.
 
-- Retries rebuild the request from the endpoint, so headers added by other interceptors are **not** sent again.
-- The default configuration also retries `POST` and `PATCH`. Limit `retryableMethods` if your API is not idempotent.
-- If the first request fails to connect (`NetworkError.transport`), the error is thrown before interceptors run, so it is **not** retried.
+The default configuration also retries `POST` and `PATCH`. After a timeout the server may have already processed the request, so limit `retryableMethods` if your API is not idempotent.
 
 ### Errors
 

@@ -39,6 +39,10 @@ public struct NetworkResponse {
     public let result: Result<Void, NetworkError>
     public let statusCode: Int?
 
+    /// The request that produced this response, after every interceptor adapted it.
+    /// Internal to the package: `RetryInterceptor` needs it to resend the same headers.
+    package var request: URLRequest?
+
     public init(data: Data, response: HTTPURLResponse?, result: Result<Void, NetworkError>, statusCode: Int? = nil) {
         self.data = data
         self.response = response

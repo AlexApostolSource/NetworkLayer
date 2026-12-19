@@ -38,6 +38,8 @@ public struct RequestInterceptorAdapter: RequestInterceptorAdapterProtocol {
         for interceptor in interceptors.reversed() {
             try Task.checkCancellation()
             current = try await interceptor.process(current, for: endpoint)
+            // An interceptor may return a brand-new response; keep the original request on it.
+            current.request = result.request
         }
         return current
     }
