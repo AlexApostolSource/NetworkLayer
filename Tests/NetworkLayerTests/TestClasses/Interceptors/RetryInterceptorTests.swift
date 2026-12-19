@@ -329,6 +329,18 @@ struct RetryInterceptorTests {
         #expect(result.statusCode == 404)
     }
 
+    @Test("the default configuration retries only idempotent methods", arguments: [
+        (URLRequestMethod.GET, 1), (.HEAD, 1), (.PUT, 1), (.DELETE, 1), (.POST, 0), (.PATCH, 0)
+    ])
+    func test_process_withDefaultConfig(method: URLRequestMethod, expectedRetries: Int) async throws {
+        let nlMock = MockNetworkLayerCore()
+        let endpoint = MockEndpoint(mockRequestMethodValue: method)
+
+        _ = try await makeSUT(networkLayer: nlMock).process(try makeHTTPFailure(statusCode: 503), for: endpoint)
+
+        #expect(await nlMock.executeCallCount == expectedRetries)
+    }
+
     private func makeHTTPFailure(statusCode: Int) throws -> NetworkResponse {
         let url = try #require(URL(string: "https://example.com"))
         let response = try #require(

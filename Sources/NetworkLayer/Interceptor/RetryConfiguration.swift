@@ -16,6 +16,8 @@ public struct RetryConfiguration: Sendable {
     public var retryableURLErrors: [URLError.Code]
     public var retryableMethods: [URLRequestMethod]
 
+    /// Retries only idempotent methods. `POST` and `PATCH` are left out because the server may have
+    /// processed a request that timed out, and resending it could duplicate the operation.
     public static let `default` = RetryConfiguration(
         maxAttempts: 3,
         baseDelay: .milliseconds(500),
@@ -26,7 +28,7 @@ public struct RetryConfiguration: Sendable {
         retryableURLErrors: [
             .timedOut, .cannotFindHost, .networkConnectionLost,
             .cannotConnectToHost, .dnsLookupFailed
-        ], retryableMethods: [.DELETE, .GET, .HEAD, .POST, .PUT, .PATCH]
+        ], retryableMethods: [.DELETE, .GET, .HEAD, .PUT]
     )
 
     public init(

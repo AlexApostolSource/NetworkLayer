@@ -24,7 +24,7 @@ In Xcode, choose **File > Add Package Dependencies** and enter `https://github.c
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/AlexApostolSource/NetworkLayer.git", from: "3.0.0")
+    .package(url: "https://github.com/AlexApostolSource/NetworkLayer.git", from: "3.1.1")
 ]
 ```
 
@@ -101,7 +101,14 @@ let provider = RequestProvider(
 
 Connection failures such as a timeout are retried too, for the codes in `retryableURLErrors`. Every retry resends the same request, including the headers added by other interceptors.
 
-The default configuration also retries `POST` and `PATCH`. After a timeout the server may have already processed the request, so limit `retryableMethods` if your API is not idempotent.
+Only idempotent methods are retried by default: `GET`, `HEAD`, `PUT` and `DELETE`. After a timeout the server may have already processed the request, so resending a `POST` or `PATCH` could duplicate it. If your API handles that safely, opt in:
+
+```swift
+var configuration = RetryConfiguration.default
+configuration.retryableMethods += [.POST, .PATCH]
+
+let retry = RetryInterceptor(networkLayer: network, config: configuration)
+```
 
 ### Errors
 
