@@ -39,18 +39,14 @@ public extension NetworkLayerEndpoint {
         var urlComponent = URLComponents()
         urlComponent.host = host
         urlComponent.path = path
-        urlComponent.queryItems = queryItems
+        urlComponent.queryItems = queryItems.isEmpty ? nil : queryItems
         urlComponent.scheme = scheme
 
         guard let url = urlComponent.url else { return nil }
         var request = URLRequest(url: url)
         request.httpMethod = method.rawValue
         request.timeoutInterval = timeout
-        if let headers {
-            for (key, value) in headers {
-                request.addValue(value, forHTTPHeaderField: key)
-            }
-        }
+        headers?.forEach { request.addValue($0.value, forHTTPHeaderField: $0.key) }
         return request
     }
 }

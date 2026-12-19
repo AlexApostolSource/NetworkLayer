@@ -21,7 +21,7 @@ public enum NetworkLayerConfig {
     ///  Ensure proper application structure so that `completion` is initialized before use.
     private nonisolated(unsafe) static var completion: (() -> String)?
 
-    static func config(host: String) {
+    public static func config(host: String) {
         completion = {
             host
         }

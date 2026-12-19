@@ -31,7 +31,7 @@ struct Test {
 
         let result = try await sut.execute(request: request)
         #expect(result.data == session.data)
-        #expect(result.response as? HTTPURLResponse == session.urlResponse)
+        #expect(result.response == session.urlResponse)
         #expect(result.statusCode == response?.statusCode)
         switch result.result {
         case .success:
@@ -61,7 +61,7 @@ struct Test {
 
         let result = try await sut.execute(request: request)
         #expect(result.data == session.data)
-        #expect(result.response as? HTTPURLResponse == session.urlResponse)
+        #expect(result.response == session.urlResponse)
         #expect(result.statusCode == response?.statusCode)
         switch result.result {
         case .success:

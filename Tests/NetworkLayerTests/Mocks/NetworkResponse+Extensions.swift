@@ -9,7 +9,7 @@ import NLCore
 public extension NetworkResponse {
      static func asMock(
         data: Data = Data(),
-        response: URLResponse = URLResponse(),
+        response: HTTPURLResponse? = nil,
         result: Result<Void, NetworkError> = .success(()),
         statusCode: Int? = nil
     ) -> NetworkResponse {
@@ -17,7 +17,7 @@ public extension NetworkResponse {
             data: data,
             response: response,
             result: result,
-            statusCode: statusCode ?? (response as? HTTPURLResponse)?.statusCode ?? 200
+            statusCode: statusCode ?? response?.statusCode ?? 200
         )
     }
 }

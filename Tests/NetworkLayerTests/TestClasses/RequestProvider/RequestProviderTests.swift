@@ -23,6 +23,15 @@ struct RequestProviderTests {
         #expect(await nlMock.executeCallCount == 1)
     }
 
+    @Test func testRequestProviderReturnsRawDataWithoutDecoding() async throws {
+        let raw = Data("not json".utf8)
+        let sut = makeSUT(mockNL: MockNetworkLayerCore(response: .asMock(data: raw)))
+
+        let result: Data = try await sut.execute(endpoint: MockEndpoint())
+
+        #expect(result == raw)
+    }
+
     @Test func testRequestProviderDecodeError() async throws {
         let mockResult = Data()
         let nlMock = try makeMockNL(data: mockResult)

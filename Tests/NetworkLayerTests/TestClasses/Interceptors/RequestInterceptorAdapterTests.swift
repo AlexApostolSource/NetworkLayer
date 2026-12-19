@@ -51,11 +51,11 @@ struct RequestInterceptorAdapterTests {
         let url = try #require(endpoint.asURLRequest?.url)
         let initialMockValue = "Initial Value"
         let data = try JSONEncoder().encode(MockData(value: initialMockValue))
-        let response =  URLResponse(
+        let response = HTTPURLResponse(
             url: url,
-            mimeType: nil,
-            expectedContentLength: 100,
-            textEncodingName: nil
+            statusCode: 200,
+            httpVersion: nil,
+            headerFields: nil
         )
         let sut = RequestInterceptorAdapter(interceptors: [])
 
@@ -78,11 +78,11 @@ struct RequestInterceptorAdapterTests {
         let initialMockValue = "Initial Value"
         let modifiedValue = "Modified Value"
         let data = try JSONEncoder().encode(MockData(value: initialMockValue))
-        let response =  URLResponse(
+        let response = HTTPURLResponse(
             url: url,
-            mimeType: nil,
-            expectedContentLength: 100,
-            textEncodingName: nil
+            statusCode: 200,
+            httpVersion: nil,
+            headerFields: nil
         )
         let interceptor = MockInterceptor(key: mockKey, value: mockValue)
 

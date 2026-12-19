@@ -35,11 +35,11 @@ import Foundation
 /// similar to Alamofire’s `DataResponse`.
 public struct NetworkResponse {
     public let data: Data
-    public let response: URLResponse
+    public let response: HTTPURLResponse?
     public let result: Result<Void, NetworkError>
     public let statusCode: Int?
 
-    public init(data: Data, response: URLResponse, result: Result<Void, NetworkError>, statusCode: Int? = nil) {
+    public init(data: Data, response: HTTPURLResponse?, result: Result<Void, NetworkError>, statusCode: Int? = nil) {
         self.data = data
         self.response = response
         self.result = result
@@ -74,16 +74,16 @@ public protocol NetworkLayerCoreProtocol {
 
 // MARK: - Concrete Implementation
 
-final class NetworkLayerCore: NetworkLayerCoreProtocol, Sendable {
+public final class NetworkLayerCore: NetworkLayerCoreProtocol, Sendable {
     private let session: NetworkLayerSession
 
-    init(session: NetworkLayerSession) {
+    public init(session: NetworkLayerSession) {
         self.session = session
     }
 
     /// Performs the `URLSession` call, maps non-2xx statuses to `.failure`,
     /// and preserves the response for later inspection.
-    func execute(request: URLRequest) async throws -> NetworkResponse {
+    public func execute(request: URLRequest) async throws -> NetworkResponse {
         do {
             let (data, response) = try await session.data(for: request)
 
@@ -102,7 +102,7 @@ final class NetworkLayerCore: NetworkLayerCoreProtocol, Sendable {
             // Successful transport *and* 2xx status.
             return NetworkResponse(
                 data: data,
-                response: response,
+                response: response as? HTTPURLResponse,
                 result: .success(()),
                 statusCode: (response as? HTTPURLResponse)?.statusCode
             )

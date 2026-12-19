@@ -22,6 +22,12 @@ final class NetworkLayerEndpointTests: XCTestCase {
         XCTAssertEqual(queryItems, mockEndpoint.mockURLQueryItems)
     }
 
+    func test_endpointWithoutQueryItems_shouldNotAddQuestionMark() throws {
+        let url = try XCTUnwrap(MockEndpoint().asURLRequest?.url)
+        XCTAssertNil(url.query)
+        XCTAssertFalse(url.absoluteString.contains("?"))
+    }
+
     func test_EndpointMethod() throws {
         // Given
         let mockEndpoint = MockEndpoint()

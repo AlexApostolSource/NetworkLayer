@@ -10,6 +10,7 @@ import NLCore
 
 public protocol RequestProviderProtocol {
     func execute<T: Decodable>(endpoint: NetworkLayerEndpoint) async throws -> T
+    static var basic: RequestProviderProtocol { get }
 }
 
 public final class RequestProvider: RequestProviderProtocol {
@@ -17,6 +18,13 @@ public final class RequestProvider: RequestProviderProtocol {
     private let requestInterceptorAdapter: RequestInterceptorAdapterProtocol
     private let decoder: NetworkLayerDecoder
     private let logger: NetworkLayerLogger?
+    public static let basic: RequestProviderProtocol = RequestProvider(
+        networkLayer: NetworkLayer(),
+        requestInterceptorAdapter: RequestInterceptorAdapter(
+            interceptors: []
+        ),
+        logger: nil
+    )
 
     public init(
         networkLayer: NetworkLayerProtocol,
@@ -37,38 +45,33 @@ public final class RequestProvider: RequestProviderProtocol {
             let process = try await requestInterceptorAdapter.process(result, for: endpoint)
             switch process.result {
             case .success:
-                return try decoder
-                    .attemptDecode(type: T.self, from: process.data)
+                return try decode(process.data)
             case .failure(let error):
                 throw error
             }
-
-        } catch let error as NetworkLayerError {
-            switch error {
-            case .decodingFailed(let error, _):
-                logger?.log(
-                    logMetadata: NetworkLayerLogMetadata(
-                        logLevel: .error,
-                        subsystem: .decoding(error)
-                    )
-                )
-            default:
-                logger?.log(
-                    logMetadata: NetworkLayerLogMetadata(
-                        logLevel: .error,
-                        subsystem: .network(error)
-                    )
-                )
-            }
-            throw error
-        } catch let error {
-            logger?.log(
-                logMetadata: NetworkLayerLogMetadata(
-                    logLevel: .error,
-                    subsystem: .network(error)
-                )
-            )
+        } catch {
+            log(error)
             throw error
         }
+    }
+
+    // MARK: - Helpers
+
+    /// Returns the body untouched when the caller asks for `Data`; decodes it otherwise.
+    private func decode<T: Decodable>(_ data: Data) throws -> T {
+        if T.self == Data.self, let raw = data as? T {
+            return raw
+        }
+        return try decoder.attemptDecode(type: T.self, from: data)
+    }
+
+    private func log(_ error: Error) {
+        let subsystem: NetworkLayerLoggingSubsystem
+        if case NetworkLayerError.decodingFailed(let underlying, _) = error {
+            subsystem = .decoding(underlying)
+        } else {
+            subsystem = .network(error)
+        }
+        logger?.log(logMetadata: NetworkLayerLogMetadata(logLevel: .error, subsystem: subsystem))
     }
 }

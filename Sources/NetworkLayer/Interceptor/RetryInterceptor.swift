@@ -39,6 +39,7 @@ public final actor RetryInterceptor: RequestInterceptor {
 
         defer { attempts.removeValue(forKey: id) }
 
+        var lastResult = result
         var currentError = initialError
         var statusCode = result.statusCode
 
@@ -58,22 +59,28 @@ public final actor RetryInterceptor: RequestInterceptor {
             if Task.isCancelled { throw CancellationError() }
 
             do {
-                return try await networkLayer.execute(request: request)
+                // `NetworkLayer` returns non-2xx statuses as `.failure` instead of throwing,
+                // so the result must be inspected before giving it back.
+                let response = try await networkLayer.execute(request: request)
+                guard case .failure(let error) = response.result else { return response }
+                lastResult = response
+                currentError = error
+                statusCode = response.statusCode
             } catch let error as NetworkError {
                 currentError = error
-                switch error {
-                case let .http(_, response):
-                    statusCode = response.statusCode
-                default:
-                    statusCode = nil
-                }
+                statusCode = httpStatusCode(of: error)
             }
         }
 
-        return result
+        return lastResult
     }
 
     // MARK: - Helpers
+    private func httpStatusCode(of error: NetworkError) -> Int? {
+        guard case .http(_, let response) = error else { return nil }
+        return response.statusCode
+    }
+
     private func shouldRetry(error: Error, urlKey: UUID, statusCode: Int?) -> Bool {
 
         guard attempts[urlKey, default: 0] < config.maxAttempts else { return false }
@@ -98,7 +105,7 @@ public final actor RetryInterceptor: RequestInterceptor {
 
     private func jitter(attempt: Int) -> UInt64 {
         let base   = config.baseDelay.asDoubleValue      // base delay (e.g. 0.5 s)
-        let delay  = base * pow(2.0, Double(attempt - 1)) // exponential back-off
+        let delay  = base * pow(config.exponentialFactor, Double(attempt - 1)) // exponential back-off
         let jitter = config.jitter.asDoubleValue
         let random = Double.random(in: -jitter...jitter)
         let jittered = delay * (1 + random)

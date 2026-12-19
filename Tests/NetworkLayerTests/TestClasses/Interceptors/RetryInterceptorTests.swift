@@ -302,6 +302,41 @@ struct RetryInterceptorTests {
         )
     }
 
+    @Test("retries up to maxAttempts while the server keeps answering with a retryable status")
+    func test_process_whenServerKeepsFailing_shouldRetryUntilMaxAttempts() async throws {
+        let maxAttempts = 3
+        let statusCode = 503
+        let failure = try makeHTTPFailure(statusCode: statusCode)
+        let nlMock = MockNetworkLayerCore(response: failure)
+        let config = RetryConfiguration.asMock(maxAttempts: maxAttempts, baseDelay: .milliseconds(1))
+        let sut = makeSUT(config: config, networkLayer: nlMock)
+
+        let result = try await sut.process(failure, for: MockEndpoint())
+
+        #expect(await nlMock.executeCallCount == maxAttempts)
+        #expect(result.statusCode == statusCode)
+    }
+
+    @Test("stops retrying when the status is no longer retryable")
+    func test_process_whenStatusStopsBeingRetryable_shouldReturnLastResponse() async throws {
+        let nlMock = MockNetworkLayerCore(response: try makeHTTPFailure(statusCode: 404))
+        let config = RetryConfiguration.asMock(baseDelay: .milliseconds(1))
+        let sut = makeSUT(config: config, networkLayer: nlMock)
+
+        let result = try await sut.process(try makeHTTPFailure(statusCode: 503), for: MockEndpoint())
+
+        #expect(await nlMock.executeCallCount == 1)
+        #expect(result.statusCode == 404)
+    }
+
+    private func makeHTTPFailure(statusCode: Int) throws -> NetworkResponse {
+        let url = try #require(URL(string: "https://example.com"))
+        let response = try #require(
+            HTTPURLResponse(url: url, statusCode: statusCode, httpVersion: nil, headerFields: nil)
+        )
+        return .asMock(response: response, result: .failure(.http(data: Data(), response: response)))
+    }
+
     private func makeSUT(
         config: RetryConfiguration = RetryConfiguration.default,
         networkLayer: NetworkLayerProtocol = MockNetworkLayerCore()

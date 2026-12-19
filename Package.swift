@@ -8,7 +8,7 @@ let package = Package(
     products: [
         .library(
             name: "NetworkLayer",
-            targets: ["NetworkLayer"]
+            targets: ["NetworkLayer", "NLCore"]
         )
     ],
     targets: [
@@ -50,4 +50,3 @@ let package = Package(
         )
     ]
 )
-
