@@ -24,7 +24,7 @@ You can add **NetworkLayer** to your project using **Swift Package Manager**.
 2. Enter the repository URL:
 
 ```
-https://github.com/your-repository/NetworkLayer.git
+https://github.com/AlexApostolSource/NetworkLayer.git
 ```
 
 3. Choose the appropriate version or branch.
@@ -41,7 +41,7 @@ import PackageDescription
 let package = Package(
     name: "YourProject",
     dependencies: [
-        .package(url: "https://github.com/your-repository/NetworkLayer.git", from: "1.0.0"),
+        .package(url: "https://github.com/AlexApostolSource/NetworkLayer.git", from: "2.3.1"),
     ],
     targets: [
         .target(name: "YourProject", dependencies: ["NetworkLayer"]),
