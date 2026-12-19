@@ -11,7 +11,6 @@ jobs:
     runs-on: macos-latest
     env:
       SCHEME: NetworkLayer
-      DESTINATION: "platform=iOS Simulator,name=iPhone 17,OS=latest"
       DERIVED_DATA: ${{ github.workspace }}/DerivedData
 
     steps:
@@ -40,6 +39,24 @@ jobs:
       - name: SwiftLint (lint --strict)
         shell: bash
         run: swiftlint lint --strict
+
+      # The simulator service may need a moment on a fresh runner
+      - name: Pick an available iPhone simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..12}; do
+            UDID=$(xcrun simctl list devices available --json \
+              | jq -r '[.devices[][] | select(.name | startswith("iPhone"))] | last | .udid // empty')
+            if [ -n "$UDID" ]; then
+              echo "DESTINATION=platform=iOS Simulator,id=$UDID" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            echo "No simulator yet (attempt $attempt)"
+            sleep 10
+          done
+          echo "::error::No iPhone simulator available"
+          exit 1
 
       - name: Run tests on iOS Simulator
         shell: bash
